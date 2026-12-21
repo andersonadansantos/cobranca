@@ -8,17 +8,6 @@ if (!function_exists('csrf_field')) { require_once __DIR__ . '/../includes/csrf.
 require_once __DIR__ . '/../config/settings.php';
 require_once __DIR__ . '/../config/version.php';
 
-// Guard: disponível apenas em ambiente local (não publicar/produzir).
-$__host = strtolower((string)($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? ''));
-$__hostNoPort = preg_replace('/:\d+$/', '', $__host);
-$__isLocal = in_array($__hostNoPort, ['localhost', '127.0.0.1', '::1'], true)
-    || str_ends_with($__hostNoPort, '.local')
-    || str_ends_with($__hostNoPort, '.test');
-if (!$__isLocal) {
-    http_response_code(404);
-    echo 'Not Found';
-    exit;
-}
 
 // Redirecionamentos apenas se já autenticado no respectivo perfil.
 if (isLoggedInUser() && !isLoggedInAdmin()) {
