@@ -123,9 +123,14 @@ $nomeSistema = getNomeSistema();
                     <h5><?= htmlspecialchars($nomeSistema) ?></h5>
                 <?php endif; ?>
             </div>
-            <a href="perfil.php">
-                <img src="<?= htmlspecialchars($_SESSION['user_avatar'] ?? '/cobranca/assets/img/avatars/user.svg') ?>" alt="Avatar" class="app-topbar-avatar">
-            </a>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <a href="perfil.php" style="display:inline-flex;">
+                    <img src="<?= htmlspecialchars($_SESSION['user_avatar'] ?? '/cobranca/assets/img/avatars/user.svg') ?>" alt="Avatar" class="app-topbar-avatar">
+                </a>
+                <a href="logout.php" title="Sair do sistema" aria-label="Sair do sistema" style="display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:10px; background:#FEF2F2; color:#DC2626; text-decoration:none; font-size:15px; border:1px solid #FECACA;">
+                    <i class="fas fa-right-from-bracket"></i>
+                </a>
+            </div>
         </div>
 
         <div class="app-content">
@@ -276,7 +281,7 @@ $nomeSistema = getNomeSistema();
     </div>
 
     <div style="text-align:center; padding:16px; font-size:0.65rem; color:#94a3b8;">
-        <a href="https://agenciawd.com.br" target="_blank" style="color:#94a3b8; text-decoration:none;">Todos os Direitos Reservados - WD Soluções Digitais LTDA - 2010 - 2026</a><span style="float:right;">Versão: 1.0</span>
+        <a href="https://agenciawd.com.br" target="_blank" style="color:#94a3b8; text-decoration:none;">Todos os Direitos Reservados - WD Soluções Digitais LTDA - 2010 - 2026</a><span style="float:right;">Versão: <?= htmlspecialchars(sistemaVersao()) ?></span>
     </div>
 
     <nav class="app-bottom-nav">
