@@ -10,7 +10,7 @@
   "orientation": "portrait-primary",
   "lang": "pt-BR",
   "dir": "ltr",
-  "id": "/cobranca/app/acesso/",
+  "id": "/cobranca/app/acesso.php",
   "categories": [
     "finance",
     "business",

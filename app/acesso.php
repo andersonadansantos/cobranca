@@ -452,7 +452,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="footer-note">
             <div>Todos os Direitos Reservados - WD Soluções Digitais LTDA - 2010 - 2026</div>
             <div style="margin-top:4px;">Versão <?= htmlspecialchars(function_exists('sistemaVersao') ? sistemaVersao() : '') ?></div>
-            <div class="local-badge"><i class="fas fa-flask"></i> Tela de teste local (mobile/WebView)</div>
         </div>
     </div>
 
@@ -558,35 +557,62 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 });
             }
             var deferred = null;
-            var dismissedKey = 'cf_acesso_pwa_dismissed';
-            window.addEventListener('beforeinstallprompt', function (e) {
-                e.preventDefault();
-                deferred = e;
-                try { if (localStorage.getItem(dismissedKey) === '1') return; } catch (err) {}
-                if (window.matchMedia('(display-mode: standalone)').matches) return;
-                showInstall();
-            });
+            var dismissedKey = 'cf_acesso_pwa_dismissed_v2';
+            var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+
+            function dismissed() { try { return localStorage.getItem(dismissedKey) === '1'; } catch (e) { return false; } }
+            function markDismissed() { try { localStorage.setItem(dismissedKey, '1'); } catch (e) {} }
+
             function showInstall() {
-                if (!deferred || document.getElementById('pwaInstallBtn')) return;
+                if (isStandalone || dismissed() || document.getElementById('pwaInstallBtn')) return;
                 var btn = document.createElement('button');
                 btn.id = 'pwaInstallBtn';
                 btn.type = 'button';
                 btn.innerHTML = '<i class="fas fa-download" style="margin-right:8px"></i>Instalar aplicativo';
-                btn.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#0057EC;color:#fff;border:0;border-radius:14px;padding:14px 16px;font-size:15px;font-weight:700;box-shadow:0 10px 24px rgba(0,87,236,.28);display:flex;align-items:center;justify-content:center;gap:6px;';
+                btn.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#0057EC;color:#fff;border:0;border-radius:14px;padding:14px 16px;font-size:15px;font-weight:700;box-shadow:0 10px 24px rgba(0,87,236,.28);display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;';
                 btn.addEventListener('click', function () {
-                    if (!deferred) return;
-                    deferred.prompt();
-                    deferred.userChoice.finally(function () { deferred = null; btn.remove(); });
+                    if (deferred) {
+                        deferred.prompt();
+                        deferred.userChoice.finally(function () { deferred = null; btn.remove(); });
+                        return;
+                    }
+                    // Fallback manual (iOS/Safari/WebView sem beforeinstallprompt)
+                    var msg = isIOS
+                        ? 'Para instalar: toque em Compartilhar e depois em "Adicionar à Tela de Início".'
+                        : 'Para instalar: abra o menu do navegador (⋮) e toque em "Instalar app" ou "Adicionar à tela inicial".';
+                    alert(msg);
                 });
                 var close = document.createElement('button');
-                close.type='button'; close.setAttribute('aria-label','Fechar');
-                close.innerHTML='&times;';
-                close.style.cssText='position:absolute;top:-10px;right:-6px;width:28px;height:28px;border-radius:50%;border:0;background:#1f2937;color:#fff;font-size:18px;line-height:28px;';
-                close.addEventListener('click', function(ev){ ev.stopPropagation(); try{localStorage.setItem(dismissedKey,'1');}catch(e){} btn.remove(); });
-                btn.style.position='fixed'; btn.appendChild(close);
+                close.type = 'button';
+                close.setAttribute('aria-label', 'Fechar');
+                close.innerHTML = '&times;';
+                close.style.cssText = 'position:absolute;top:-10px;right:-6px;width:28px;height:28px;border-radius:50%;border:0;background:#1f2937;color:#fff;font-size:18px;line-height:28px;cursor:pointer;';
+                close.addEventListener('click', function (ev) { ev.stopPropagation(); markDismissed(); btn.remove(); });
+                btn.appendChild(close);
                 document.body.appendChild(btn);
             }
-            window.addEventListener('appinstalled', function(){ deferred=null; var b=document.getElementById('pwaInstallBtn'); if(b) b.remove(); });
+
+            window.addEventListener('beforeinstallprompt', function (e) {
+                e.preventDefault();
+                deferred = e;
+                showInstall();
+            });
+
+            window.addEventListener('appinstalled', function () {
+                deferred = null;
+                markDismissed();
+                var b = document.getElementById('pwaInstallBtn');
+                if (b) b.remove();
+            });
+
+            // Mostra o botão também quando o navegador não dispara beforeinstallprompt (ex.: iOS),
+            // para orientar a instalação manual.
+            window.addEventListener('load', function () {
+                setTimeout(function () {
+                    if (!deferred && !isStandalone && !dismissed()) showInstall();
+                }, 1800);
+            });
         })();
     })();
     </script>
