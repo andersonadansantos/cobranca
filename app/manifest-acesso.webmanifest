@@ -1,0 +1,82 @@
+{
+  "name": "Central de Faturas",
+  "short_name": "Central Faturas",
+  "description": "Acesso mobile - Central de Faturas",
+  "start_url": "/cobranca/app/acesso.php",
+  "scope": "/cobranca/app/",
+  "display": "standalone",
+  "background_color": "#F4F7FE",
+  "theme_color": "#0057EC",
+  "orientation": "portrait-primary",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "id": "/cobranca/app/acesso/",
+  "categories": [
+    "finance",
+    "business",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/cobranca/app/icon.php?size=72",
+      "sizes": "72x72",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/cobranca/app/icon.php?size=96",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/cobranca/app/icon.php?size=128",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/cobranca/app/icon.php?size=144",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/cobranca/app/icon.php?size=152",
+      "sizes": "152x152",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/cobranca/app/icon.php?size=192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/cobranca/app/icon.php?size=384",
+      "sizes": "384x384",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/cobranca/app/icon.php?size=512",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Acessar",
+      "short_name": "Acessar",
+      "url": "/cobranca/app/acesso.php",
+      "icons": [
+        {
+          "src": "/cobranca/app/icon.php?size=96",
+          "sizes": "96x96"
+        }
+      ]
+    }
+  ]
+}

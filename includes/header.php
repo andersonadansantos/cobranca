@@ -54,17 +54,20 @@ $painelIdioma = painelIdiomaAtual();
 
     <meta charset="UTF-8">
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title><?= htmlspecialchars($pageTitle) ?> - <?= htmlspecialchars($nomeSistema) ?></title>
-
     <meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
-
     <meta name="geo.region" content="BR">
-
+    <meta name="theme-color" content="#0057EC">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Central de Faturas">
     <link rel="icon" type="image/png" href="/cobranca/assets/img/favicon.png?v=20261020">
-
-    <link rel="apple-touch-icon" href="/cobranca/assets/img/favicon.png?v=20261020">
+    <link rel="apple-touch-icon" href="/cobranca/app/icon.php?size=192">
+    <?php if (strpos($_SERVER['PHP_SELF'] ?? '', '/admin/') !== false): ?>
+    <link rel="manifest" href="/cobranca/admin/manifest.webmanifest">
+    <?php endif; ?>
 
     <link href="/cobranca/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
 
@@ -85,6 +88,10 @@ $painelIdioma = painelIdiomaAtual();
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
     <link href="/cobranca/assets/css/template_fintech.css?v=<?= filemtime((defined('APP_ROOT') ? APP_ROOT : dirname(__DIR__)) . '/assets/css/template_fintech.css') ?>" rel="stylesheet">
+
+    <?php if (strpos($_SERVER['PHP_SELF'] ?? '', '/admin/') !== false): ?>
+    <link href="/cobranca/assets/css/admin_mobile_app.css?v=<?= @filemtime((defined('APP_ROOT') ? APP_ROOT : dirname(__DIR__)) . '/assets/css/admin_mobile_app.css') ?: '1' ?>" rel="stylesheet">
+    <?php endif; ?>
 
     <script src="/cobranca/assets/vendor/chartjs/chart.umd.min.js"></script>
 
@@ -114,7 +121,7 @@ $painelIdioma = painelIdiomaAtual();
 
         'FLAGS' => array_combine(array_keys(painelIdiomas()), array_map('painelBandeira', array_keys(painelIdiomas()))),
 
-    ], JSON_UNESCAPED_UNICODE) ?>;
+    ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 
     </script>
 

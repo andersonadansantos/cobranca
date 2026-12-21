@@ -1,0 +1,104 @@
+{
+  "name": "Central de Faturas",
+  "short_name": "Central Faturas",
+  "description": "Painel administrativo - Central de Faturas",
+  "start_url": "/cobranca/admin/index.php",
+  "scope": "/cobranca/admin/",
+  "display": "standalone",
+  "background_color": "#F4F7FE",
+  "theme_color": "#0057EC",
+  "orientation": "portrait-primary",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "id": "/cobranca/admin/",
+  "categories": [
+    "finance",
+    "business",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/cobranca/app/icon.php?size=72",
+      "sizes": "72x72",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/cobranca/app/icon.php?size=96",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/cobranca/app/icon.php?size=128",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/cobranca/app/icon.php?size=144",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/cobranca/app/icon.php?size=152",
+      "sizes": "152x152",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/cobranca/app/icon.php?size=192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/cobranca/app/icon.php?size=384",
+      "sizes": "384x384",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/cobranca/app/icon.php?size=512",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "url": "/cobranca/admin/index.php",
+      "icons": [
+        {
+          "src": "/cobranca/app/icon.php?size=96",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Faturas",
+      "short_name": "Faturas",
+      "url": "/cobranca/admin/emissao.php",
+      "icons": [
+        {
+          "src": "/cobranca/app/icon.php?size=96",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Clientes",
+      "short_name": "Clientes",
+      "url": "/cobranca/admin/cadastro.php",
+      "icons": [
+        {
+          "src": "/cobranca/app/icon.php?size=96",
+          "sizes": "96x96"
+        }
+      ]
+    }
+  ]
+}

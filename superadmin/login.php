@@ -20,27 +20,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $turnstile = trim($_POST['cf-turnstile-response'] ?? '');
-    $turnstileSecret = getenv('TURNSTILE_SECRET_KEY') ?: '';
-    if (empty($turnstileSecret)) {
-        require_once __DIR__ . '/../config/settings.php';
-        $turnstileSecret = getConfig('turnstile_secret_key', '');
-    }
-    if (empty($turnstileSecret)) {
-        error_log('Turnstile secret não configurado (env TURNSTILE_SECRET_KEY ou config turnstile_secret_key). Verificação desativada.');
-    } elseif (empty($turnstile)) {
-        $erro = 'Confirme que você não é um robô.';
-    } else {
-        $verify = @file_get_contents('https://challenges.cloudflare.com/turnstile/v0/siteverify', false, stream_context_create([
-            'http' => [
-                'method' => 'POST',
-                'header' => 'Content-Type: application/x-www-form-urlencoded',
-                'content' => http_build_query(['secret' => $turnstileSecret, 'response' => $turnstile])
-            ]
-        ]));
-        $result = json_decode($verify ?? '', true);
-        if (!$result || empty($result['success'])) {
-            $erro = 'Falha na verificação. Tente novamente.';
-        }
+    if (!function_exists('turnstile_verify')) { require_once __DIR__ . '/../includes/turnstile.php'; }
+    $turnstileResult = turnstile_verify($turnstile, 'superadmin_login');
+    if (empty($turnstileResult['ok'])) {
+        $erro = ($turnstileResult['error'] ?? '') === 'missing_or_invalid_token'
+            ? 'Confirme que você não é um robô.'
+            : 'Falha na verificação. Tente novamente.';
     }
 
     if (empty($erro)) {
@@ -145,7 +130,7 @@ $nomeSistema = getNomeSistema();
                             </div>
                         </div>
                         <div class="fin-turnstile">
-                            <div class="cf-turnstile" data-sitekey="0x4AAAAAAExttofBsCkR1InN" data-theme="light"></div>
+                            <div class="cf-turnstile" data-sitekey="0x4AAAAAAExttofBsCkR1InN" data-action="superadmin_login" data-theme="light"></div>
                         </div>
                         <button type="submit" class="fin-submit">
                             <i class="fas fa-arrow-right-to-bracket"></i> Entrar

@@ -1,115 +1,66 @@
-const CACHE_NAME = 'cobranca-v1';
-const CACHE_STATIC = 'cobranca-static-v1';
-const CACHE_PAGES = 'cobranca-pages-v1';
-
+/* Central de Faturas - Service Worker (PWA Cliente)
+ * Segurança: NÃO faz cache de páginas/HTML/PHP/dados autenticados.
+ * Cacheia apenas assets estáticos públicos e seguros.
+ */
+const STATIC_CACHE = 'cf-app-static-v2';
 const STATIC_ASSETS = [
-    '/cobranca/app/css/app.css',
-    '/cobranca/app/manifest.json',
-    '/cobranca/app/icon.php?size=192',
-    '/cobranca/app/icon.php?size=512',
-    '/cobranca/assets/vendor/fontawesome/css/all.min.css',
-    '/cobranca/assets/vendor/fonts/fonts.css'
+  '/cobranca/app/css/app.css',
+  '/cobranca/app/manifest.json',
+  '/cobranca/app/manifest-acesso.webmanifest',
+  '/cobranca/app/icon.php?size=192',
+  '/cobranca/app/icon.php?size=512',
+  '/cobranca/assets/img/favicon.png',
+  '/cobranca/assets/img/logo_mono_mobile_login.png',
+  '/cobranca/assets/vendor/fontawesome/css/all.min.css',
+  '/cobranca/assets/vendor/fonts/fonts.css'
 ];
 
 self.addEventListener('install', (event) => {
-    event.waitUntil(
-        caches.open(CACHE_STATIC).then((cache) => {
-            return cache.addAll(STATIC_ASSETS).catch(() => {});
-        })
-    );
-    self.skipWaiting();
+  event.waitUntil(
+    caches.open(STATIC_CACHE).then((cache) => cache.addAll(STATIC_ASSETS.map((u) => new Request(u, { cache: 'reload' }))).catch(() => {}))
+  );
+  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-    event.waitUntil(
-        caches.keys().then((keys) => {
-            return Promise.all(
-                keys.filter((k) => k !== CACHE_STATIC && k !== CACHE_PAGES && k !== CACHE_NAME)
-                    .map((k) => caches.delete(k))
-            );
-        })
-    );
-    self.clients.claim();
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== STATIC_CACHE).map((k) => caches.delete(k))))
+  );
+  self.clients.claim();
 });
+
+function isStaticAsset(url) {
+  if (url.origin !== self.location.origin) return false;
+  return /\.(?:css|js|png|jpg|jpeg|gif|svg|webp|ico|woff2?|ttf|eot|map)(?:\?|$)/i.test(url.pathname);
+}
 
 self.addEventListener('fetch', (event) => {
-    const url = new URL(event.request.url);
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
 
-    if (event.request.method !== 'GET') return;
+  const accept = req.headers.get('accept') || '';
+  const isNavigation = req.mode === 'navigate' || accept.includes('text/html') || url.pathname.endsWith('.php');
 
-    if (url.pathname.includes('/cobranca/app/') && url.pathname.endsWith('.php')) {
-        event.respondWith(
-            fetch(event.request)
-                .then((response) => {
-                    if (response && response.status === 200) {
-                        const clone = response.clone();
-                        caches.open(CACHE_PAGES).then((cache) => cache.put(event.request, clone));
-                    }
-                    return response;
-                })
-                .catch(() => {
-                    return caches.match(event.request).then((cached) => {
-                        return cached || new Response(
-                            '<!DOCTYPE html><html lang="pt-br"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sem conexão</title><style>body{font-family:Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f5f7fa;color:#1e293b;text-align:center;padding:20px}i{font-size:3rem;color:#6C5CE7;margin-bottom:16px}h2{margin-bottom:8px}p{color:#94a3b8}</style></head><body><div><i class="fas fa-wifi-slash"></i><h2>Sem conexão</h2><p>Verifique sua internet e tente novamente.</p><button onclick="location.reload()" style="margin-top:16px;padding:10px 24px;background:#6C5CE7;color:#fff;border:none;border-radius:10px;font-size:0.95rem;font-weight:600;cursor:pointer">Tentar novamente</button></div></body></html>',
-                            { headers: { 'Content-Type': 'text/html' } }
-                        );
-                    });
-                })
-        );
-        return;
-    }
+  // NUNCA cachear navegação/páginas PHP/dados (sessão, faturas, admin, APIs).
+  if (isNavigation) {
+    event.respondWith(fetch(req).catch(() => caches.match('/cobranca/admin/offline.html')));
+    return;
+  }
 
+  if (isStaticAsset(url) || url.pathname.startsWith('/cobranca/app/icon.php')) {
     event.respondWith(
-        caches.match(event.request).then((cached) => {
-            return cached || fetch(event.request).then((response) => {
-                if (response && response.status === 200 && url.origin === self.location.origin) {
-                    const clone = response.clone();
-                    caches.open(CACHE_STATIC).then((cache) => cache.put(event.request, clone));
-                }
-                return response;
-            }).catch(() => {
-                return cached;
-            });
-        })
+      caches.match(req).then((cached) => {
+        const network = fetch(req).then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(STATIC_CACHE).then((c) => c.put(req, clone));
+          }
+          return res;
+        }).catch(() => cached);
+        return cached || network;
+      })
     );
-});
-
-self.addEventListener('push', (event) => {
-    let data = { title: 'Cobrança', body: 'Você tem uma notificação.', icon: '/cobranca/app/icon.php?size=192', url: '/cobranca/app/dashboard.php' };
-
-    if (event.data) {
-        try {
-            data = { ...data, ...event.data.json() };
-        } catch (e) {
-            data.body = event.data.text();
-        }
-    }
-
-    event.waitUntil(
-        self.registration.showNotification(data.title, {
-            body: data.body,
-            icon: data.icon,
-            badge: data.icon,
-            vibrate: [200, 100, 200],
-            tag: 'cobranca-push',
-            renotify: true,
-            data: { url: data.url }
-        })
-    );
-});
-
-self.addEventListener('notificationclick', (event) => {
-    event.notification.close();
-    const url = event.notification.data?.url || '/cobranca/app/dashboard.php';
-    event.waitUntil(
-        clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-            for (const client of clientList) {
-                if (client.url.includes('/cobranca/app/') && 'focus' in client) {
-                    client.navigate(url);
-                    return client.focus();
-                }
-            }
-            return clients.openWindow(url);
-        })
-    );
+  }
 });

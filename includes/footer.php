@@ -68,6 +68,11 @@
 
     <script src="/cobranca/assets/js/sidebar.js?v=<?= filemtime((defined('APP_ROOT') ? APP_ROOT : dirname(__DIR__)) . '/assets/js/sidebar.js') ?>"></script>
 
+    <?php if (strpos($_SERVER['PHP_SELF'] ?? '', '/admin/') !== false): ?>
+    <script src="/cobranca/assets/js/admin_mobile_app.js?v=<?= @filemtime((defined('APP_ROOT') ? APP_ROOT : dirname(__DIR__)) . '/assets/js/admin_mobile_app.js') ?: '1' ?>"></script>
+    <script src="/cobranca/assets/js/pwa-admin.js?v=<?= @filemtime((defined('APP_ROOT') ? APP_ROOT : dirname(__DIR__)) . '/assets/js/pwa-admin.js') ?: '1' ?>"></script>
+    <?php endif; ?>
+
     <script>
 
     (function () {
@@ -238,7 +243,7 @@
 
             navigator.clipboard.writeText(code).then(function() {
 
-                showToastPix(<?= json_encode(t('modal.pix_copiado')) ?>);
+                showToastPix(<?= json_encode(t('modal.pix_copiado'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
 
             }).catch(function() {
 
@@ -268,7 +273,7 @@
 
         ta.select();
 
-        try { document.execCommand('copy'); showToastPix(<?= json_encode(t('modal.pix_copiado')) ?>); } catch(e) {}
+        try { document.execCommand('copy'); showToastPix(<?= json_encode(t('modal.pix_copiado'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>); } catch(e) {}
 
         document.body.removeChild(ta);
 
@@ -454,7 +459,7 @@
 
     <div style="text-align:center; padding:16px 16px 8px; font-size:0.65rem; color:#94a3b8;">
 
-        <a href="https://agenciawd.com.br" target="_blank" style="color:#94a3b8; text-decoration:none; display:block; text-align:center;">Todos os Direitos Reservados - WD Soluções Digitais LTDA - 2010 - 2026</a><span style="float:right;font-size:0.7rem;color:#475569;">Versão: 1.0</span>
+        <a href="https://agenciawd.com.br" target="_blank" style="color:#94a3b8; text-decoration:none; display:block; text-align:center;">Todos os Direitos Reservados - WD Soluções Digitais LTDA - 2010 - 2026</a><span style="float:right;font-size:0.7rem;color:#475569;">Versão: <?= htmlspecialchars(sistemaVersao()) ?></span>
 
     </div>
 

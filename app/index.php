@@ -20,27 +20,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($erro)) {
     $turnstile = trim($_POST['cf-turnstile-response'] ?? '');
-    $turnstileSecret = getenv('TURNSTILE_SECRET_KEY') ?: '';
-    if (empty($turnstileSecret)) {
-        require_once __DIR__ . '/../config/settings.php';
-        $turnstileSecret = getConfig('turnstile_secret_key', '');
-    }
-    if (empty($turnstileSecret)) {
-        error_log('Turnstile secret não configurado (env TURNSTILE_SECRET_KEY ou config turnstile_secret_key). Verificação desativada.');
-    } elseif (empty($turnstile)) {
-        $erro = 'Confirme que você não é um robô.';
-    } else {
-        $verify = @file_get_contents('https://challenges.cloudflare.com/turnstile/v0/siteverify', false, stream_context_create([
-            'http' => [
-                'method' => 'POST',
-                'header' => 'Content-Type: application/x-www-form-urlencoded',
-                'content' => http_build_query(['secret' => $turnstileSecret, 'response' => $turnstile])
-            ]
-        ]));
-        $result = json_decode($verify ?? '', true);
-        if (!$result || empty($result['success'])) {
-            $erro = 'Falha na verificação. Tente novamente.';
-        }
+    if (!function_exists('turnstile_verify')) { require_once __DIR__ . '/../includes/turnstile.php'; }
+    $turnstileResult = turnstile_verify($turnstile, 'app_login');
+    if (empty($turnstileResult['ok'])) {
+        $erro = ($turnstileResult['error'] ?? '') === 'missing_or_invalid_token'
+            ? 'Confirme que você não é um robô.'
+            : 'Falha na verificação. Tente novamente.';
     }
 
     if (empty($erro)) {
@@ -71,8 +56,10 @@ $nomeSistema = getNomeSistema();
     <meta name="geo.region" content="BR">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#6C5CE7">
+    <meta name="apple-mobile-web-app-title" content="Central de Faturas">
+    <meta name="theme-color" content="#0057EC">
     <title><?= htmlspecialchars($nomeSistema) ?></title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon.php?size=192">
@@ -119,7 +106,7 @@ $nomeSistema = getNomeSistema();
                     </div>
                 </div>
                 <div style="margin-bottom:16px; display:flex; justify-content:center;">
-                    <div class="cf-turnstile" data-sitekey="0x4AAAAAAExttofBsCkR1InN" data-theme="light"></div>
+                    <div class="cf-turnstile" data-sitekey="0x4AAAAAAExttofBsCkR1InN" data-action="app_login" data-theme="light"></div>
                 </div>
                 <button type="submit" class="app-btn app-btn-primary" style="margin-bottom:6px;">
                     <i class="fas fa-arrow-right-to-bracket"></i> Entrar
@@ -133,5 +120,28 @@ $nomeSistema = getNomeSistema();
             </form>
         </div>
     </div>
+    <script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('/cobranca/app/service-worker.js', { scope: '/cobranca/app/' }).catch(function(){});
+        });
+    }
+    (function(){
+        var deferred=null; var key='cf_app_pwa_dismissed';
+        window.addEventListener('beforeinstallprompt', function(e){
+            e.preventDefault(); deferred=e;
+            try{ if(localStorage.getItem(key)==='1') return; }catch(err){}
+            if (window.matchMedia('(display-mode: standalone)').matches) return;
+            if (document.getElementById('pwaInstallApp')) return;
+            var btn=document.createElement('button');
+            btn.id='pwaInstallApp'; btn.type='button';
+            btn.innerHTML='<i class="fas fa-download" style="margin-right:8px"></i>Instalar aplicativo';
+            btn.style.cssText='position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#0057EC;color:#fff;border:0;border-radius:14px;padding:14px 16px;font-size:15px;font-weight:700;box-shadow:0 10px 24px rgba(0,87,236,.28);display:flex;align-items:center;justify-content:center;';
+            btn.onclick=function(){ if(!deferred) return; deferred.prompt(); deferred.userChoice.finally(function(){ deferred=null; btn.remove(); }); };
+            document.body.appendChild(btn);
+        });
+        window.addEventListener('appinstalled', function(){ var b=document.getElementById('pwaInstallApp'); if(b) b.remove(); });
+    })();
+    </script>
 </body>
 </html>
