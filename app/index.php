@@ -35,6 +35,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($erro)) {
         if (empty($cpfCnpj) || empty($senha)) {
             $erro = 'Informe seu CPF/CNPJ e senha.';
         } elseif (loginUser($cpfCnpj, $senha)) {
+            $_SESSION['auth_context'] = 'app';
+            $_SESSION['app_login_page'] = 'index.php';
             header('Location: dashboard.php');
             exit;
         } else {

@@ -8,6 +8,9 @@ if (session_status() === PHP_SESSION_NONE) {
         ini_set('session.use_only_cookies', '1');
     }
     ini_set('session.cookie_httponly', '1');
+    if (PHP_VERSION_ID >= 70300) {
+        ini_set('session.cookie_samesite', 'Lax');
+    }
     if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
         ini_set('session.cookie_secure', '1');
     }
@@ -25,6 +28,9 @@ $_SESSION['super_last_activity'] = time();
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/tenant.php';
+require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/senha_forte.php';
+require_once __DIR__ . '/../includes/rate_limit.php';
 
 // REGRA: o painel /superadmin existe apenas no DOMÍNIO PRINCIPAL (raiz do SaaS).
 // Em subdomínio de cliente (tenant) NÃO existe /superadmin: leva ao superadmin
@@ -60,6 +66,7 @@ function loginSuper($usuario, $senha) {
     if ($s) {
         if (password_verify($senha, $s['senha'])) {
             session_regenerate_id(true);
+            csrf_regenerar();
             $_SESSION['super_id'] = $s['id'];
             $_SESSION['super_nome'] = $s['nome'];
             $_SESSION['super_usuario'] = $s['usuario'];
@@ -79,6 +86,6 @@ function logoutSuper() {
         setcookie(session_name(), '', time() - 42000, $params["path"], $params["domain"], $params["secure"], $params["httponly"]);
     }
     session_destroy();
-    header('Location: login.php');
+    header('Location: login.php', true, 303);
     exit;
 }

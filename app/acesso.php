@@ -52,6 +52,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($cpfCnpj === '' || $senha === '') {
                     $erroUsuario = 'Informe seu CPF/CNPJ e senha.';
                 } elseif (loginUser($cpfCnpj, $senha)) {
+                    $_SESSION['auth_context'] = 'app';
+                    $_SESSION['app_login_page'] = 'acesso.php';
                     header('Location: dashboard.php');
                     exit;
                 } else {
@@ -80,6 +82,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $erroAdmin = 'Informe seu usuário e senha.';
                 } elseif (loginAdmin($usuario, $senha)) {
                     $_SESSION['admin_template'] = 'classico';
+                    $_SESSION['auth_context'] = 'app';
+                    $_SESSION['app_login_page'] = 'acesso.php';
                     header('Location: /cobranca/admin/index.php');
                     exit;
                 } else {
@@ -134,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         body {
             font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             color: var(--text);
-            background: linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 38%, #EEF4FF 38%, #EEF4FF 100%);
+            background: #EEF4FF;
             min-height: 100dvh;
             overflow-x: hidden;
         }
@@ -148,8 +152,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             width: 100%;
         }
         .brand-area {
-            color: #fff;
-            padding: 18px 6px 22px;
+            color: var(--text);
+            padding: 18px 6px 18px;
             text-align: center;
         }
         .brand-logo {
@@ -167,9 +171,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             height: auto;
             object-fit: contain;
         }
-        .brand-logo i { font-size: 30px; color: #fff; }
-        .brand-area h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 6px; }
-        .brand-area p { font-size: 14px; color: rgba(255,255,255,0.88); line-height: 1.45; }
+        .brand-logo i { font-size: 30px; color: var(--primary); }
+        .brand-area h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 6px; color: #1F2937; }
+        .brand-area p { font-size: 14px; color: #6B7280; line-height: 1.45; }
         .login-card {
             background: var(--surface);
             border-radius: var(--radius);

@@ -8,6 +8,9 @@ if (session_status() === PHP_SESSION_NONE) {
         ini_set('session.use_only_cookies', '1');
     }
     ini_set('session.cookie_httponly', '1');
+    if (PHP_VERSION_ID >= 70300) {
+        ini_set('session.cookie_samesite', 'Lax');
+    }
     if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
         ini_set('session.cookie_secure', '1');
     }
@@ -25,6 +28,8 @@ if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity']) >
 $_SESSION['last_activity'] = time();
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/csrf.php';
+require_once __DIR__ . '/senha_forte.php';
 
 function isMobileDevice() {
     $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
@@ -125,17 +130,13 @@ function loginAdmin($usuario, $senha) {
     
     if ($admin) {
         $hash = $admin['senha'];
-        $valid = false;
-        if (password_verify($senha, $hash)) {
-            $valid = true;
-        } elseif (strlen($hash) === 32 && md5($senha) === $hash) {
-            $valid = true;
-            $newHash = password_hash($senha, PASSWORD_BCRYPT);
-            $upd = $pdo->prepare("UPDATE administradores SET senha = ? WHERE id = ?");
-            $upd->execute([$newHash, $admin['id']]);
-        }
+        // Administradores usam exclusivamente hashes bcrypt. O antigo fallback
+        // MD5 foi removido: hashes fracos precisam ser redefinidos pelo fluxo
+        // oficial de recuperação de senha.
+        $valid = !empty($hash) && password_verify($senha, $hash);
         if ($valid) {
             session_regenerate_id(true);
+            csrf_regenerar();
             $_SESSION['admin_id'] = $admin['id'];
             $_SESSION['admin_nome'] = $admin['nome'];
             $_SESSION['admin_usuario'] = $admin['usuario'];
@@ -221,12 +222,13 @@ function loginUser($cpfCnpj, $senha = '') {
                 }
             }
             if (!$valid) return false;
-        } elseif (empty($hash)) {
-            // Senha não definida — login sem senha (compatibilidade legada)
-        } elseif (empty($senha)) {
+        } elseif (empty($hash) || empty($senha)) {
+            // Sem hash cadastrado ou sem senha informada o acesso é negado.
+            // A antiga compatibilidade "login sem senha" permitia invasão.
             return false;
         }
         session_regenerate_id(true);
+        csrf_regenerar();
         $_SESSION['user_id'] = $cliente['id'];
         $_SESSION['admin_template'] = 'classico';
         $_SESSION['user_nome'] = $cliente['nome_razao'];
@@ -239,36 +241,68 @@ function loginUser($cpfCnpj, $senha = '') {
     return false;
 }
 
-function logout() {
+function _isAppAuthContext() {
+    if (($_SESSION['auth_context'] ?? '') === 'app') return true;
+    $ref = (string)($_SERVER['HTTP_REFERER'] ?? '');
+    if ($ref !== '' && strpos($ref, '/cobranca/app/') !== false) return true;
+    $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+    // WebView Android/iOS markers (best-effort; não interfere no desktop)
+    if ($ua !== '' && (stripos($ua, '; wv') !== false || stripos($ua, 'WebView') !== false)) {
+        // Só usa heurística WebView quando a navegação veio do app/área mobile
+        $uri = (string)($_SERVER['REQUEST_URI'] ?? '');
+        if (strpos($uri, '/cobranca/app/') !== false || strpos($ref, '/cobranca/app/') !== false) return true;
+    }
+    return false;
+}
+
+function _appLoginTarget($default = '/app/acesso.php') {
+    $page = (string)($_SESSION['app_login_page'] ?? '');
+    // Permite apenas páginas conhecidas do app (evita open redirect)
+    $allowed = ['acesso.php', 'index.php'];
+    if (in_array($page, $allowed, true)) {
+        return APP_BASE . '/app/' . $page;
+    }
+    return APP_BASE . $default;
+}
+
+function _clearAuthSession() {
     $_SESSION = [];
     if (ini_get("session.use_cookies")) {
         $params = session_get_cookie_params();
         setcookie(session_name(), '', time() - 42000, $params["path"], $params["domain"], $params["secure"], $params["httponly"]);
     }
     session_destroy();
-    header('Location: /');
+}
+
+function logout() {
+    $app = _isAppAuthContext();
+    $target = $app ? _appLoginTarget('/app/acesso.php') : '/';
+    _clearAuthSession();
+    header('Location: ' . $target, true, 303);
     exit;
 }
 
 function logoutAdmin() {
-    $_SESSION = [];
-    if (ini_get("session.use_cookies")) {
-        $params = session_get_cookie_params();
-        setcookie(session_name(), '', time() - 42000, $params["path"], $params["domain"], $params["secure"], $params["httponly"]);
+    $app = _isAppAuthContext();
+    $target = $app ? _appLoginTarget('/app/acesso.php') : (APP_BASE . '/admin/login.php');
+    if ($app) {
+        // index.php do app não possui login de administrador; usa a tela unificada.
+        if (strpos($target, '/app/index.php') !== false) {
+            $target = APP_BASE . '/app/acesso.php?aba=admin';
+        } elseif (strpos($target, 'acesso.php') !== false && strpos($target, 'aba=') === false) {
+            $target .= (strpos($target, '?') === false ? '?' : '&') . 'aba=admin';
+        }
     }
-    session_destroy();
-    header('Location: ' . APP_BASE . '/admin/login.php');
+    _clearAuthSession();
+    header('Location: ' . $target, true, 303);
     exit;
 }
 
 function logoutUser() {
-    $_SESSION = [];
-    if (ini_get("session.use_cookies")) {
-        $params = session_get_cookie_params();
-        setcookie(session_name(), '', time() - 42000, $params["path"], $params["domain"], $params["secure"], $params["httponly"]);
-    }
-    session_destroy();
-    header('Location: ' . APP_BASE . '/usuario/login.php');
+    $app = _isAppAuthContext();
+    $target = $app ? _appLoginTarget('/app/acesso.php') : (APP_BASE . '/usuario/login.php');
+    _clearAuthSession();
+    header('Location: ' . $target, true, 303);
     exit;
 }
 
@@ -278,6 +312,10 @@ function verificarGoogleCredential($credential) {
     $data = json_decode($response, true);
     if (!$data || !isset($data['sub']) || !isset($data['email'])) return false;
     if (isset($data['aud']) && $data['aud'] !== getConfig('google_client_id', '')) return false;
+    // Exige e-mail efetivamente verificado pelo Google. Sem esta checagem,
+    // qualquer conta Google não verificada com o mesmo e-mail entra no painel.
+    $verified = $data['email_verified'] ?? false;
+    if ($verified !== true && $verified !== 'true' && $verified !== 1 && $verified !== '1') return false;
     return $data;
 }
 
@@ -285,12 +323,12 @@ function loginAdminGoogle($googleId, $email, $nome) {
     $pdo = getConnection();
     if (!$pdo) return false;
 
-    $stmt = $pdo->prepare("SELECT * FROM administradores WHERE google_id = ?");
+    $stmt = $pdo->prepare("SELECT * FROM administradores WHERE google_id = ? AND ativo = 1");
     $stmt->execute([$googleId]);
     $admin = $stmt->fetch();
 
     if (!$admin) {
-        $stmt = $pdo->prepare("SELECT * FROM administradores WHERE email = ?");
+        $stmt = $pdo->prepare("SELECT * FROM administradores WHERE email = ? AND ativo = 1");
         $stmt->execute([$email]);
         $admin = $stmt->fetch();
         if ($admin) {
@@ -302,6 +340,7 @@ function loginAdminGoogle($googleId, $email, $nome) {
 
     if ($admin) {
         session_regenerate_id(true);
+        csrf_regenerar();
         $_SESSION['admin_id'] = $admin['id'];
         $_SESSION['admin_nome'] = $admin['nome'];
         $_SESSION['admin_usuario'] = $admin['usuario'];
@@ -336,6 +375,7 @@ function loginUserGoogle($googleId, $email, $nome) {
 
     if ($cliente) {
         session_regenerate_id(true);
+        csrf_regenerar();
         $_SESSION['user_id'] = $cliente['id'];
         $_SESSION['user_nome'] = $cliente['nome_razao'];
         $_SESSION['user_cpf_cnpj'] = $cliente['cpf_cnpj'];
@@ -401,6 +441,7 @@ function loginAdminCertificado() {
     if (!$certRecord) return false;
 
     session_regenerate_id(true);
+    csrf_regenerar();
     $_SESSION['admin_id'] = $certRecord['admin_id'];
     $_SESSION['admin_nome'] = $certRecord['nome'];
     $_SESSION['admin_usuario'] = $certRecord['usuario'];
@@ -446,67 +487,9 @@ function registrarCertificado($adminId, $nome, $cert) {
 }
 
 // =====================================================
-// RATE LIMITING - Login
+// RATE LIMITING - Login (helper compartilhado com o superadmin)
 // =====================================================
-
-define('RATE_LIMIT_MAX', 5);
-define('RATE_LIMIT_BLOCK_MINUTES', 30);
-
-function checkLoginRateLimit($contexto, $identificador) {
-    $pdo = getConnection();
-    if (!$pdo) return ['blocked' => false, 'remaining' => 5];
-
-    $stmt = $pdo->prepare("SELECT tentativas, bloqueado_ate FROM login_attempts WHERE contexto = ? AND identificador = ?");
-    $stmt->execute([$contexto, $identificador]);
-    $row = $stmt->fetch();
-
-    if ($row) {
-        if ($row['bloqueado_ate'] && strtotime($row['bloqueado_ate']) > time()) {
-            $resto = ceil((strtotime($row['bloqueado_ate']) - time()) / 60);
-            return ['blocked' => true, 'remaining' => 0, 'minutes' => $resto];
-        }
-        if ($row['bloqueado_ate'] && strtotime($row['bloqueado_ate']) <= time()) {
-            $stmt = $pdo->prepare("DELETE FROM login_attempts WHERE contexto = ? AND identificador = ?");
-            $stmt->execute([$contexto, $identificador]);
-            return ['blocked' => false, 'remaining' => RATE_LIMIT_MAX];
-        }
-        $resto = RATE_LIMIT_MAX - $row['tentativas'];
-        return ['blocked' => false, 'remaining' => max(0, $resto)];
-    }
-    return ['blocked' => false, 'remaining' => RATE_LIMIT_MAX];
-}
-
-function recordLoginAttempt($contexto, $identificador) {
-    $pdo = getConnection();
-    if (!$pdo) return;
-
-    $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
-    $stmt = $pdo->prepare("SELECT id, tentativas FROM login_attempts WHERE contexto = ? AND identificador = ?");
-    $stmt->execute([$contexto, $identificador]);
-    $row = $stmt->fetch();
-
-    if ($row) {
-        $novasTentativas = $row['tentativas'] + 1;
-        if ($novasTentativas >= RATE_LIMIT_MAX) {
-            $bloqueadoAte = date('Y-m-d H:i:s', time() + RATE_LIMIT_BLOCK_MINUTES * 60);
-            $stmt = $pdo->prepare("UPDATE login_attempts SET tentativas = ?, bloqueado_ate = ?, ip = ? WHERE id = ?");
-            $stmt->execute([$novasTentativas, $bloqueadoAte, $ip, $row['id']]);
-        } else {
-            $stmt = $pdo->prepare("UPDATE login_attempts SET tentativas = ?, ip = ? WHERE id = ?");
-            $stmt->execute([$novasTentativas, $ip, $row['id']]);
-        }
-    } else {
-        $stmt = $pdo->prepare("INSERT INTO login_attempts (contexto, identificador, ip, tentativas, criado_em) VALUES (?, ?, ?, 1, NOW())");
-        $stmt->execute([$contexto, $identificador, $ip]);
-    }
-}
-
-function clearLoginAttempts($contexto, $identificador) {
-    $pdo = getConnection();
-    if (!$pdo) return;
-    $stmt = $pdo->prepare("DELETE FROM login_attempts WHERE contexto = ? AND identificador = ?");
-    $stmt->execute([$contexto, $identificador]);
-}
+require_once __DIR__ . '/rate_limit.php';
 
 function autoLoginByToken($token) {
     if (empty($token) || isLoggedInUser()) return false;
@@ -519,6 +502,7 @@ function autoLoginByToken($token) {
 
     if ($row) {
         session_regenerate_id(true);
+        csrf_regenerar();
         $_SESSION['user_id'] = $row['cliente_id'];
         $_SESSION['user_nome'] = $row['nome_razao'];
         $_SESSION['user_cpf_cnpj'] = $row['cpf_cnpj'];
