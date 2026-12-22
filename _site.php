@@ -907,8 +907,8 @@ function siteHeader($secao = '') {
     <meta name="author" content="<?= SITE_NOME ?>">
     <meta name="theme-color" content="#0f172a">
     <meta name="geo.region" content="BR">
-    <link rel="icon" type="image/png" href="<?= siteAsset('/assets/img/favicon.png') ?>?v=20261020">
-    <link rel="apple-touch-icon" href="<?= siteAsset('/assets/img/favicon.png') ?>?v=20261020">
+    <link rel="icon" type="image/png" href="<?= siteAsset('/assets/img/favicon.png') ?>?v=20261222">
+    <link rel="apple-touch-icon" href="<?= siteAsset('/assets/img/favicon.png') ?>?v=20261222">
     <?php
     // ===================== SEO =====================
     $fwd   = strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
@@ -1358,7 +1358,7 @@ function siteHeader($secao = '') {
 <header class="sticky top-0 z-50 bg-white/80 backdrop-blur-lg border-b border-slate-100">
     <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 sm:h-28 flex items-center justify-between gap-3">
         <a href="<?= siteAsset('/') ?>" class="flex items-center shrink-0 min-w-0">
-            <img src="<?= siteAsset('/assets/img/logo_color.png') ?>?v=20261020" alt="<?= htmlspecialchars(SITE_NOME) ?>" class="h-9 sm:h-12 lg:h-[54px] w-auto max-w-[160px] sm:max-w-[240px] lg:max-w-[320px] object-contain">
+            <img src="<?= siteAsset('/assets/img/logo_color.png') ?>?v=20261222" alt="<?= htmlspecialchars(SITE_NOME) ?>" class="h-9 sm:h-12 lg:h-[54px] w-auto max-w-[160px] sm:max-w-[240px] lg:max-w-[320px] object-contain">
         </a>
         <div class="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
             <a href="<?= siteAsset('/#como-funciona') ?>" class="hover:text-brand-700 transition"><?= siteT('nav_como') ?></a>
@@ -1488,7 +1488,7 @@ function siteFooter() {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 md:grid-cols-4 gap-10">
         <div class="md:col-span-2">
             <div class="flex items-center">
-                <img src="<?= siteAsset('/assets/img/logo-branca.png') ?>?v=20261020" alt="<?= htmlspecialchars(SITE_NOME) ?>" class="h-9 sm:h-12 lg:h-[54px] w-auto max-w-[160px] sm:max-w-[240px] lg:max-w-[320px] object-contain">
+                <img src="<?= siteAsset('/assets/img/logo-branca.png') ?>?v=20261222" alt="<?= htmlspecialchars(SITE_NOME) ?>" class="h-9 sm:h-12 lg:h-[54px] w-auto max-w-[160px] sm:max-w-[240px] lg:max-w-[320px] object-contain">
             </div>
             <p class="mt-4 text-sm leading-relaxed text-slate-400 max-w-md"><?= siteT('ft_desc') ?></p>
         </div>

@@ -63,7 +63,7 @@ $painelIdioma = painelIdiomaAtual();
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Central de Faturas">
-    <link rel="icon" type="image/png" href="/cobranca/assets/img/favicon.png?v=20261020">
+    <link rel="icon" type="image/png" href="/cobranca/assets/img/favicon.png?v=20261222">
     <link rel="apple-touch-icon" href="/cobranca/app/icon.php?size=192">
     <?php if (strpos($_SERVER['PHP_SELF'] ?? '', '/admin/') !== false): ?>
     <link rel="manifest" href="/cobranca/admin/manifest.webmanifest">

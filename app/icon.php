@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: image/png');
-header('Cache-Control: public, max-age=604800');
+header('Cache-Control: public, no-cache');
 
 $size = intval($_GET['size'] ?? 192);
 if (!in_array($size, [72, 96, 128, 144, 152, 192, 384, 512], true)) {

@@ -2,7 +2,7 @@
  * Segurança: NÃO faz cache de páginas/HTML/PHP/dados autenticados.
  * Cacheia apenas assets estáticos públicos e seguros.
  */
-const STATIC_CACHE = 'cf-app-static-v2';
+const STATIC_CACHE = 'cf-app-static-v3';
 const STATIC_ASSETS = [
   '/cobranca/app/css/app.css',
   '/cobranca/app/manifest.json',

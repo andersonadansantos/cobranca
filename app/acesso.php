@@ -107,7 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Central de Faturas">
     <title>Acesso - <?= htmlspecialchars($nomeSistema) ?></title>
-    <link rel="icon" type="image/png" href="/cobranca/assets/img/favicon.png?v=20261020">
+    <link rel="icon" type="image/png" href="/cobranca/assets/img/favicon.png?v=20261222">
     <link rel="apple-touch-icon" href="/cobranca/app/icon.php?size=192">
     <link rel="manifest" href="/cobranca/app/manifest-acesso.webmanifest">
     <link href="/cobranca/assets/vendor/fontawesome/css/all.min.css" rel="stylesheet">
@@ -138,7 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         body {
             font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             color: var(--text);
-            background: #EEF4FF;
+            background: var(--bg1);
             min-height: 100dvh;
             overflow-x: hidden;
         }
@@ -152,7 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             width: 100%;
         }
         .brand-area {
-            color: var(--text);
+            color: #fff;
             padding: 18px 6px 18px;
             text-align: center;
         }
@@ -171,9 +171,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             height: auto;
             object-fit: contain;
         }
-        .brand-logo i { font-size: 30px; color: var(--primary); }
-        .brand-area h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 6px; color: #1F2937; }
-        .brand-area p { font-size: 14px; color: #6B7280; line-height: 1.45; }
+        .brand-logo i { font-size: 30px; color: #fff; }
+        .brand-area h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 6px; color: #fff; }
+        .brand-area p { font-size: 14px; color: rgba(255,255,255,0.9); line-height: 1.45; }
         .login-card {
             background: var(--surface);
             border-radius: var(--radius);
@@ -304,12 +304,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             padding-top: 16px;
             border-top: 1px solid #EEF0F4;
             display: flex; align-items: center; justify-content: center; gap: 8px;
-            color: #6B7280; font-size: 12px;
+            color: rgba(255,255,255,0.9); font-size: 12px;
         }
-        .trust-row i { color: #10B981; }
+        .trust-row i { color: #fff; }
         .footer-note {
             text-align: center;
-            color: #6B7280;
+            color: rgba(255,255,255,0.8);
             font-size: 11px;
             line-height: 1.5;
             padding: 18px 8px 4px;

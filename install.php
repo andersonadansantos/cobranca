@@ -21,8 +21,8 @@ if ($pdo) {
                 <meta charset="UTF-8">
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="geo.region" content="BR">
-    <link rel="icon" type="image/png" href="/cobranca/assets/img/favicon.png?v=20261020">
-    <link rel="apple-touch-icon" href="/cobranca/assets/img/favicon.png?v=20261020">
+    <link rel="icon" type="image/png" href="/cobranca/assets/img/favicon.png?v=20261222">
+    <link rel="apple-touch-icon" href="/cobranca/assets/img/favicon.png?v=20261222">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 <title>Credenciais Iniciais</title>
                 <link href="/cobranca/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
